@@ -970,9 +970,6 @@ const LEVEL_ROAST = {
   'house-blend': 'Medium-Dark'
 };
 const KET_ROAST = {
-  'Medium': 'Rasa seimbang, karakter asli kopi masih terasa.',
-  'Medium-Dark': 'Pekat dan manis cokelat, keasaman rendah.',
-  'Dark': 'Paling pekat, pahit tegas, body tebal.'
 };
 function card(id){
   const p = productData[id], src = (productImages[id]||[])[0];
@@ -981,7 +978,8 @@ function card(id){
   const lv = LEVEL_ROAST[id];
   if (lv) {
     const info = el('span', '', 'kartu-roast');
-    info.append(el('b', 'Level roast: ' + lv), el('span', KET_ROAST[lv]));
+    info.append(el('b', 'Level roast: ' + lv));
+    if (KET_ROAST[lv]) info.append(el('span', KET_ROAST[lv]));
     b.querySelector('div b').after(info);
   }
   b.querySelector('img').onerror = e => e.target.replaceWith(el('span', 'Slot foto: ' + src, 'slot'));
@@ -1615,6 +1613,18 @@ document.getElementById('beranda2').after(document.getElementById('cta'));
 .pd-berat{width:140px;padding:12px 14px;font:inherit;font-weight:700;font-size:16px;border-radius:12px;border:1px solid #9c6a16;background:#fff;color:#1e140a}
 .pd-salah{color:#ff9d8a;font-size:13px;margin:6px 0 0}
 .pd-add:disabled,.pd-wa:disabled{opacity:.45;cursor:not-allowed}
+</style>
+<style>
+/* Menu Produk di HP: dua kolom, gambar utuh di atas */
+@media(max-width:760px){
+html body #grid.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
+html body #grid .card{display:flex;flex-direction:column;align-items:stretch;min-width:0;width:auto;height:auto;padding:0}
+html body #grid .card > img, html body #grid .card > .ph{position:static;width:100%;height:auto;min-height:0;max-height:none;aspect-ratio:1/1;object-fit:contain;flex:none}
+html body #grid .card > div{flex:1;width:auto;padding:12px;min-width:0;overflow-wrap:anywhere}
+html body #grid .card b{font-size:18px}
+html body #grid .card strong{font-size:19px}
+html body #grid .card .pilih, html body #grid .card .btn{padding-left:6px;padding-right:6px;font-size:13px}
+}
 </style>
 </body>
 
