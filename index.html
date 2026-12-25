@@ -939,36 +939,11 @@ function changeQty(i, d){
   save('ib_cart', cart); refreshBadges(); openPanel('cart');
 }
 function buyerName(){ return load('ib_buyer', user ? user.name : ''); }
-function checkout(){
-  const name = buyerName().trim();
-  if (!name) { $('buyerErr').textContent = 'Isi nama Anda dulu.'; $('buyerName').focus(); return; }
-  const lines = cart.map(i => `• ${i.name} (${i.info}) x${i.qty} = ${fmtRp(i.price*i.qty)}`).join('\n');
-  const total = cart.reduce((a,i) => a + i.price*i.qty, 0);
-  const msg = `Halo Ibadilah Coffee!\nNama: ${name}\n\nPesanan saya:\n${lines}\n\nTotal: ${fmtRp(total)}\n\nMohon info ketersediaan dan ongkirnya. Terima kasih!`;
-  window.open('https://wa.me/6285179576019?text=' + encodeURIComponent(msg), '_blank', 'noopener');
-}
+function checkout(){ location.hash = '#/checkout'; }
 function openPanel(type, fromCheckout){
   const body = $('drBody'); body.innerHTML = '';
   $('drTitle').textContent = {cart:'Troli', account:'Akun', search:'Cari produk'}[type];
-  if (type === 'cart') {
-    if (!cart.length) body.append(el('p','Troli masih kosong. Pilih kopi di bagian Produk.'));
-    cart.forEach((it,i) => {
-      const row = el('div','','ci'); row.append(el('strong', it.name), el('br'), el('span', it.info));
-      const src = (productImages[it.key.split('|')[0]]||[])[0];
-      if (src) {
-        const foto = el('img','','ci-foto'); foto.src = src; foto.alt = it.name;
-        foto.onerror = () => foto.remove();
-        row.prepend(foto);
-      }
-      const q = el('div'); q.append(btn('−', () => changeQty(i,-1)), el('span', String(it.qty)), btn('+', () => changeQty(i,1)), el('strong', fmtRp(it.price*it.qty)));
-      q.append(btn('Hapus', () => changeQty(i, -it.qty), 'ci-del')); row.append(q); body.append(row);
-    });
-    if (cart.length) {
-      const n = el('input'); n.id = 'buyerName'; n.placeholder = 'Nama Anda'; n.autocomplete = 'name'; n.value = buyerName(); n.oninput = () => save('ib_buyer', n.value);
-      const err = el('p'); err.id = 'buyerErr';
-      body.append(el('h3','Total: ' + fmtRp(cart.reduce((a,i)=>a+i.price*i.qty,0))), n, err, btn('Pesan via WhatsApp', checkout, 'btn-send'));
-    }
-  } else if (type === 'account') {
+  if (type === 'account') {
     if (user) {
       body.append(el('p','Halo, ' + user.name), el('p', user.phone), btn('Keluar', () => { user = null; save('ib_user', null); refreshBadges(); openPanel('account'); }, 'btn-send'));
     } else {
@@ -1029,9 +1004,9 @@ const home = make('beranda2', '<h2 class="s-title">Kopi pilihan</h2><div class="
 ['fullwash-roasted','natural-roasted','robusta-roasted','house-blend'].forEach(id => home.querySelector('.cards').append(card(id)));
 const cats = ['Arabica','Robusta','Blend'];
 let chosen = [], kind = 'roasted';
-make('katalog', `<div class="toko-head"><h1>Pilih kopi Anda</h1><p>Pilih jenisnya, klik kopinya, lalu tentukan ukuran.</p></div>
+make('katalog', `<div class="toko-tata"><aside class="toko-samping"><div class="toko-head"><h1>Pilih kopi Anda</h1><p>Pilih jenisnya, klik kopinya, lalu tentukan ukuran.</p></div>
 <div class="jenis"><button type="button" data-kind="roasted"><b>Siap seduh</b><span>Sudah disangrai, 100 g sampai 1 kg</span></button><button type="button" data-kind="green"><b>Biji mentah</b><span>Green bean untuk disangrai sendiri, 1 kg</span></button></div>
-<div class="info-roast"><h2>Kenali level roast</h2><div><p><b>Medium</b>Rasa seimbang, karakter asli kopi masih terasa. Fullwash, Honey, Natural, Wine, Robusta Tropical.</p><p><b>Medium-Dark</b>Lebih pekat dan manis cokelat, keasaman rendah. Espresso Blend.</p><p><b>Dark</b>Paling pekat, pahit tegas, body tebal. Robusta Bold.</p></div></div><div class="filter-kopi"></div><p class="jumlah" aria-live="polite"></p><div class="cards" id="grid"></div>`);
+<details class="info-roast"><summary>Kenali level roast</summary><div><p><b>Medium</b>Rasa seimbang, karakter asli kopi masih terasa. Fullwash, Honey, Natural, Wine, Robusta Tropical.</p><p><b>Medium-Dark</b>Lebih pekat dan manis cokelat, keasaman rendah. Espresso Blend.</p><p><b>Dark</b>Paling pekat, pahit tegas, body tebal. Robusta Bold.</p></div></details><div class="filter-kopi"></div></aside><div class="toko-isi"><p class="jumlah" aria-live="polite"></p><div class="cards" id="grid"></div></div></div>`);
 const katalog = $('katalog');
 function renderGrid(){
   const sejenis = Object.keys(productData).filter(id => !!productData[id].green === (kind === 'green'));
@@ -1061,14 +1036,41 @@ cats.forEach(c => home.querySelector('.tiles').append(btn(c + ' →', () => { ch
 renderGrid();
 page.insertBefore($('katalog'), $('pricelist'));
 make('kontak', '<div class="box"><h2>Hubungi kami</h2><p>Tanya stok, harga grosir.</p><p><a class="btn-primary" href="https://wa.me/6285179576019" target="_blank" rel="noopener">Chat via WhatsApp</a> <a class="btn-ghost" href="mailto:ibadilahcoffee@gmail.com">Kirim email</a></p><p class="socials"><a href="https://www.instagram.com/ibadilah.coffee" target="_blank" rel="noopener">Instagram @ibadilah.coffee</a><a href="https://www.tiktok.com/@ibadilah.coffee" target="_blank" rel="noopener">TikTok @ibadilah.coffee</a><a href="https://www.facebook.com/share/1G1p7RP9V6c/?mibextid=wwXlfr" target="_blank" rel="noopener">Facebook @ibadilah.coffee</a></p></div>');
-make('akun', '<div class="login"><div><h2>Semua pesananmu di satu tempat</h2>Data pemesan terisi otomatis<br>Troli tersimpan di perangkat ini<br>Kirim pesanan lewat WhatsApp</div><div id="loginForm"></div></div>');
-let backToCart = false, pending = null;
-function requireLogin(aksi){
-  if (user) return aksi();
-  pending = {aksi, asal: location.hash};
-  openPanel('account');
+make('akun', '<div class="login"><div><h2>Pesan lebih cepat</h2>Data pemesan terisi otomatis<br>Troli tersimpan di perangkat ini<br>Kirim pesanan lewat WhatsApp</div><div id="loginForm"></div></div>');
+let backToCart = false;
+make('troli', '');
+function renderCart(){
+  const view = $('troli'); view.replaceChildren();
+  if (!cart.length) {
+    const kosong = el('div','','kr-box kr-kosong'), link = el('a','Lihat produk','btn-primary');
+    link.href = '#/produk';
+    kosong.append(el('p','Keranjang masih kosong.'), link); view.append(kosong); return;
+  }
+  const grid = el('div','','kr-grid'), list = el('div','','kr-list'), sum = el('div','','kr-box kr-sum');
+  cart.forEach((it,i) => {
+    const row = el('div','','kr-box kr-item'), isi = el('div','','kr-isi'), bawah = el('div','','kr-bawah'), qty = el('div','','kr-qty');
+    const src = (productImages[it.key.split('|')[0]]||[])[0];
+    if (src) { const f = el('img','','kr-foto'); f.src = src; f.alt = it.name; f.onerror = () => f.remove(); row.append(f); }
+    const hapus = btn('', () => changeQty(i, -it.qty), 'kr-hapus');
+    hapus.setAttribute('aria-label', 'Hapus ' + it.name);
+    hapus.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>';
+    const min = btn('−', () => changeQty(i,-1)), plus = btn('+', () => changeQty(i,1));
+    min.setAttribute('aria-label','Kurangi'); plus.setAttribute('aria-label','Tambah');
+    qty.append(min, el('b', String(it.qty)), plus);
+    bawah.append(qty, el('strong', fmtRp(it.price*it.qty)));
+    isi.append(el('h3', it.name), el('p', it.info), el('p', fmtRp(it.price) + ' / pcs'), bawah);
+    row.append(isi, hapus); list.append(row);
+  });
+  const total = fmtRp(cart.reduce((a,i) => a + i.price*i.qty, 0));
+  const baris = (label, cls) => { const r = el('div','','kr-baris ' + cls); r.append(el('span', label), el('strong', total)); return r; };
+  const nama = el('input'); nama.id = 'buyerName'; nama.placeholder = 'Nama Anda'; nama.autocomplete = 'name'; nama.value = buyerName(); nama.oninput = () => save('ib_buyer', nama.value);
+  const err = el('p'); err.id = 'buyerErr';
+  sum.append(el('h3','Ringkasan'), baris('Subtotal',''), baris('Total','kr-total'),
+    btn('Checkout', checkout, 'btn-send'),
+    btn('Kosongkan keranjang', () => { if (!confirm('Kosongkan semua isi keranjang?')) return; cart = []; save('ib_cart', cart); refreshBadges(); renderCart(); }, 'kr-kosongkan'),
+    el('p','Alamat dan pembayaran diisi di halaman checkout.','kr-ket'));
+  grid.append(list, sum); view.append(grid);
 }
-addEventListener('hashchange', () => { if (location.hash !== '#/akun') pending = null; });
 function renderAccount(){
   const f = $('loginForm'); f.innerHTML = '';
   if (user) {
@@ -1076,27 +1078,28 @@ function renderAccount(){
     return;
   }
   const n = el('input'), t = el('input'), err = el('p'); n.placeholder = 'Nama'; t.placeholder = 'Nomor WhatsApp'; t.type = 'tel';
-  f.append(el('h2','Masuk ke akun'), el('p', pending ? 'Masuk dulu untuk menambahkan produk ke troli.' : ''), n, t, btn('Masuk', () => {
+  f.append(el('h2','Masuk ke akun'), n, t, btn('Masuk', () => {
     if (!n.value.trim() || t.value.replace(/\D/g,'').length < 9) { err.textContent = 'Isi nama dan nomor WhatsApp yang benar.'; return; }
     user = {name: n.value.trim(), phone: t.value.trim()}; save('ib_user', user); refreshBadges(); renderAccount();
-    if (pending) { const {aksi, asal} = pending; pending = null; history.replaceState(null, '', asal); route(); dispatchEvent(new HashChangeEvent('hashchange')); aksi(); }
-    else if (backToCart) { backToCart = false; openPanel('cart'); }
+    if (backToCart) { backToCart = false; openPanel('cart'); }
   }, 'btn-send'), err);
 }
 const drawerPanel = openPanel;
 openPanel = function(type, fromCheckout){
   if (type === 'account') { backToCart = !!fromCheckout; closePanel(); renderAccount(); location.hash = '#/akun'; return; }
+  if (type === 'cart') { closePanel(); if (location.hash === '#/troli') renderCart(); else location.hash = '#/troli'; return; }
   $('drawer').classList.toggle('top', type === 'search'); drawerPanel(type);
 };
 const foot = document.querySelector('footer');
 foot.innerHTML = '<div class="cols"><div><p class="ft-head">Toko</p><a href="#/">Beranda</a><a href="#/produk">Produk</a><a href="#/cerita">Cerita kami</a></div><div><p class="ft-head">Bantuan</p><a href="#/cara">Cara memesan</a><a href="#/kontak">Hubungi kami</a></div><div><p class="ft-head">Kontak</p><a href="https://wa.me/6285179576019">WhatsApp +62 851-7957-6019</a><a href="mailto:ibadilahcoffee@gmail.com">ibadilahcoffee@gmail.com</a><a href="https://www.instagram.com/ibadilah.coffee" target="_blank" rel="noopener">Instagram @ibadilah.coffee</a><a href="https://www.tiktok.com/@ibadilah.coffee" target="_blank" rel="noopener">TikTok @ibadilah.coffee</a><a href="https://www.facebook.com/share/1G1p7RP9V6c/?mibextid=wwXlfr" target="_blank" rel="noopener">Facebook @ibadilah.coffee</a></div></div><div class="ft-bottom">© 2026 Ibadilah Coffee</div>';
 document.body.append(foot);
-const views = {'':['hero','beranda2','cta'], produk:['katalog','pricelist'], cara:['cara-pesan','panduan'], cerita:['tentang','proses','origin'], kontak:['kontak'], akun:['akun']};
+const views = {'':['hero','beranda2','cta'], produk:['katalog','pricelist'], cara:['cara-pesan','panduan'], cerita:['tentang','proses','origin'], kontak:['kontak'], akun:['akun'], troli:['troli']};
 function route(){
   const r = location.hash.replace(/^#\/?/,''), v = views[r] ? r : '';
   document.querySelectorAll('section').forEach(x => x.classList.toggle('off', !views[v].includes(x.id)));
   document.querySelectorAll('.sh-nav a').forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#/' + v));
   if (v === 'akun') renderAccount();
+  if (v === 'troli') renderCart();
   $('menuPanel').classList.remove('open'); window.scrollTo({top:0, behavior:'instant'});
 }
 addEventListener('hashchange', route); route();
@@ -1231,11 +1234,9 @@ renderGrid();
     stepper.append(btn('−', () => step(-1)), count, btn('+', () => step(1)));
     buy.append(stepper, btn('Tambah ke keranjang', () => {
       const key = [id, info()].join('|'), baru = {key, name: p.name, info: info(), price: harga(), qty};
-      requireLogin(() => {
-        const item = cart.find(i => i.key === key);
+      const item = cart.find(i => i.key === key);
         if (item) item.qty += baru.qty; else cart.push(baru);
         save('ib_cart', cart); refreshBadges(); openPanel('cart');
-      });
     }, 'pd-add'));
     const wa = btn('Pesan via WhatsApp', () => {
       const msg = `Halo Ibadilah Coffee!\nSaya ingin memesan:\n${p.name} (${info()}) x${qty} = ${fmtRp(harga() * qty)}\n\nMohon info ketersediaan dan ongkirnya. Terima kasih!`;
@@ -1711,6 +1712,373 @@ tirai-logo>i::after{content:"";position:absolute;inset:0;background:linear-gradi
   const cari = () => document.querySelectorAll('.card > img, .pd-frame > img').forEach(pasang);
   cari();
   new MutationObserver(cari).observe(document.body, {childList: true, subtree: true});
+})();
+</script>
+<style>
+  #troli{padding-top:40px;padding-bottom:48px;width:100%}
+  .kr-grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:32px;align-items:start}
+  .kr-list{display:flex;flex-direction:column;gap:16px}
+  .kr-box{background:var(--card);border:1px solid var(--line-soft);border-radius:18px;padding:24px}
+  .kr-item{display:flex;gap:24px;align-items:flex-start}
+  .kr-foto{width:120px;height:120px;object-fit:cover;border-radius:12px;flex-shrink:0}
+  .kr-isi{flex:1;min-width:0}
+  .kr-isi h3{margin:0 0 6px;font-size:20px}
+  .kr-isi p{margin:0 0 6px;color:var(--muted);font-size:14px}
+  .kr-bawah{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+  .kr-bawah strong{font-size:19px}
+  .kr-qty{display:flex;align-items:center;border:1px solid var(--line-soft);border-radius:10px}
+  .kr-qty button{width:48px;height:44px;border:0;background:none;color:var(--ink);font-size:20px}
+  .kr-qty b{min-width:28px;text-align:center}
+  .kr-hapus{background:none;border:0;color:#e07a6a;padding:8px}
+  .kr-hapus svg{width:20px;height:20px;display:block}
+  .kr-sum h3{margin:0 0 18px;font-size:28px}
+  .kr-baris{display:flex;justify-content:space-between;padding:10px 0;color:var(--muted)}
+  .kr-baris strong{color:var(--ink)}
+  .kr-total{border-top:1px solid var(--line-soft);margin-top:8px;padding-top:18px;font-size:19px;color:var(--ink)}
+  .kr-sum input{width:100%;margin-top:14px;padding:13px;border-radius:10px;border:1px solid var(--line-soft);background:var(--bg);color:var(--ink);font:inherit}
+  #buyerErr{margin:6px 0;color:#ff9d8a;font-size:13px;min-height:1em}
+  .kr-sum .btn-send{min-height:56px;font-size:15px}
+  .kr-kosongkan{width:100%;margin-top:8px;padding:14px;background:none;border:0;color:var(--ink);font-weight:700}
+  .kr-ket{margin:6px 0 0;text-align:center;font-size:12px;color:var(--muted)}
+  .kr-kosong{text-align:center;max-width:480px;margin:0 auto}
+  @media(max-width:900px){.kr-grid{grid-template-columns:minmax(0,1fr);gap:16px}}
+  @media(max-width:520px){.kr-box{padding:14px}.kr-item{gap:12px;position:relative}.kr-foto{width:72px;height:72px}.kr-isi h3{font-size:16px;padding-right:32px}.kr-hapus{position:absolute;top:8px;right:6px}}
+</style>
+<style>
+  /* ---------- Menu produk di samping ---------- */
+  .toko-tata{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;align-items:start}
+  .toko-samping{position:sticky;top:80px;max-height:calc(100vh - 96px);overflow-y:auto}
+  .toko-samping .toko-head{padding:16px;margin-bottom:12px}
+  .toko-samping .toko-head h1{font-size:28px}
+  .toko-samping .jenis{grid-template-columns:1fr;gap:8px}
+  .toko-samping .filter-kopi{gap:6px}
+  .toko-samping .filter-kopi button{padding:0 15px}
+  .toko-samping .info-roast{margin:0 0 12px}
+  .info-roast summary{cursor:pointer;padding:12px 14px;border:1px solid var(--line-soft);border-radius:10px;font-weight:800;font-size:14px}
+  .toko-samping .info-roast>div{grid-template-columns:1fr;gap:8px;margin-top:8px}
+  .toko-isi .jumlah{margin-top:0}
+  .toko-isi #grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  @media(max-width:960px){.toko-tata{grid-template-columns:220px minmax(0,1fr);gap:16px}.toko-isi #grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:760px){
+    .toko-tata{grid-template-columns:minmax(0,1fr);gap:12px}
+    .toko-samping{position:static;max-height:none;overflow:visible}
+    .toko-samping .toko-head{padding:0;border:0;background:none}
+    .toko-samping .toko-head p{display:none}
+    .toko-samping .jenis{grid-template-columns:1fr 1fr}
+    .toko-samping .jenis button{padding:10px}
+    .toko-samping .jenis button span{display:none}
+  }
+</style>
+<style>
+#checkout{width:100%;max-width:1180px;margin:0 auto;padding:32px 20px 48px}
+#checkout h1{font-family:'Fraunces',serif;margin:0 0 6px;font-size:36px}
+#checkout h2{font-family:'Fraunces',serif;margin:0 0 14px;font-size:20px}
+.co-grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:24px;align-items:start;margin-top:20px}
+.co-grid .kr-box{margin-bottom:16px}
+.co-sum{position:sticky;top:90px}
+.co-2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.co-f{display:block;font-size:13px;font-weight:700;margin-bottom:12px}
+.co-f input,.co-f select,.co-f textarea{display:block;width:100%;margin-top:6px;padding:13px;border:1px solid var(--line-soft);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;font-weight:400}
+.co-pilih{display:flex;gap:12px;align-items:center;padding:14px;margin-bottom:10px;border:1px solid var(--line-soft);border-radius:12px;cursor:pointer}
+.co-pilih:has(:checked){border-color:var(--copper);box-shadow:0 0 0 1px var(--copper)}
+.co-pilih input{width:18px;height:18px;accent-color:var(--copper);flex:none}
+.co-pilih small{display:block;color:var(--muted)}
+.co-ikon svg{display:block;width:28px;height:28px;fill:none;stroke:var(--copper);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.co-item{display:flex;gap:14px;align-items:flex-start;margin-bottom:14px}
+.co-item img{width:72px;height:72px;flex:none;object-fit:cover;border-radius:10px}
+.co-item div{min-width:0}.co-item small{display:block;color:var(--muted);margin:3px 0 6px}
+.co-akun{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-top:20px}
+.co-akun p{margin:0;color:var(--muted)}.co-akun>div:last-child{display:flex;gap:10px}
+.akun-tab{display:flex;gap:8px;margin-bottom:14px}.akun-tab button{flex:1}
+.co-sum .btn-send{width:100%;min-height:54px;margin-top:12px}
+@media(max-width:900px){.co-grid{grid-template-columns:minmax(0,1fr)}.co-sum{position:static}}
+@media(max-width:520px){.co-2{grid-template-columns:1fr}}
+</style>
+<script>
+// ---------- Halaman Checkout ----------
+(() => {
+  // Isi nomor rekening Anda di "info". Kalau kosong, pembeli diberi tahu admin akan mengirimnya lewat WhatsApp.
+  const BAYAR = [
+    {nama:'QRIS', ket:'Semua e-wallet dan m-banking', info:''},
+    {nama:'Transfer Bank Mandiri', ket:'Transfer ke rekening toko', info:''},
+    {nama:'Transfer Bank BCA', ket:'Transfer ke rekening toko', info:''},
+    {nama:'Bayar di toko', ket:'Tunai saat mengambil pesanan', info:'', toko:true}
+  ];
+  const API = 'https://emsifa.github.io/api-wilayah-indonesia/api/';
+  const sec = make('checkout', '');
+  const IKON = {
+    kirim: '<path d="M2 6h12v10H2zM14 9h4l4 4v3h-8"/><circle cx="6" cy="17.5" r="2"/><circle cx="17" cy="17.5" r="2"/>',
+    toko: '<path d="M4 4h16l1 5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM5 12v8h14v-8M10 20v-5h4v5"/>'
+  };
+  views.checkout = ['checkout'];
+  function radio(name, value, title, ket, checked){
+    const l = el('label','','co-pilih'), i = el('input'), t = el('span');
+    i.type = 'radio'; i.name = name; i.value = value; i.checked = checked;
+    t.append(el('b', title), el('small', ket)); l.append(i, t);
+    if (IKON[value]) { const g = el('span','','co-ikon'); g.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${IKON[value]}</svg>`; i.after(g); }
+    return l;
+  }
+  function field(label, key, data, tag = 'input', type){
+    const l = el('label', label, 'co-f'), i = el(tag);
+    if (type) i.type = type;
+    i.value = data[key] || ''; i.oninput = () => { data[key] = i.value; save('ib_form', data); };
+    l.append(i); return l;
+  }
+  function box(title, ...isi){ const b = el('div','','kr-box'); b.append(el('h2', title), ...isi); return b; }
+  function wilayah(){
+    const wrap = el('div','','co-2'), nama = ['Provinsi','Kota / kabupaten','Kecamatan','Kelurahan'], file = ['provinces','regencies','districts','villages'];
+    const sel = nama.map(n => { const l = el('label', n, 'co-f'), s = el('select'); l.append(s); wrap.append(l); return s; });
+    const kosong = i => { sel[i].replaceChildren(new Option('Pilih ' + nama[i].toLowerCase(), '')); sel[i].disabled = true; };
+    // Kalau daftar wilayah gagal dimuat, pembeli mengetik sendiri
+    const manual = () => wrap.replaceChildren(...nama.map(n => { const l = el('label', n, 'co-f'), i = el('input'); i.dataset.wil = n; l.append(i); return l; }));
+    async function muat(i, id){
+      try {
+        const r = await fetch(API + file[i] + (i ? '/' + id : '') + '.json');
+        if (!r.ok) throw 0;
+        const list = await r.json();
+        if (i && sel[i-1].selectedOptions[0].dataset.id !== id) return;
+        list.forEach(x => { const o = new Option(x.name, x.name); o.dataset.id = x.id; sel[i].add(o); });
+        sel[i].disabled = false;
+      } catch(e) { manual(); }
+    }
+    sel.forEach((s,i) => { s.dataset.wil = nama[i]; kosong(i); s.onchange = () => {
+      for (let j = i+1; j < 4; j++) kosong(j);
+      if (i < 3 && s.value) muat(i+1, s.selectedOptions[0].dataset.id);
+    }; });
+    muat(0); return wrap;
+  }
+  function render(){
+    sec.replaceChildren();
+    if (!cart.length) { location.hash = '#/troli'; return; }
+    const data = load('ib_form', {nama: load('ib_buyer', user ? user.name : ''), wa: user ? user.phone : ''});
+    const total = fmtRp(cart.reduce((a,i) => a + i.price*i.qty, 0));
+    const grid = el('div','','co-grid'), left = el('div'), sum = el('div','','kr-box co-sum');
+    const orang = el('div','','co-2');
+    orang.append(field('Nama penerima','nama',data), field('Nomor WhatsApp','wa',data,'input','tel'), field('Email (boleh kosong)','email',data,'input','email'));
+    const terima = box('Metode penerimaan', radio('terima','kirim','Kirim dengan kurir','Diantar ekspedisi ke alamat Anda',true), radio('terima','toko','Ambil di toko','Cimaung, Bandung. Tanpa ongkir',false));
+    const kurir = el('select'), kl = el('label','Ekspedisi pilihan','co-f');
+    ['Saran admin','JNE','J&T','SiCepat','Pos Indonesia'].forEach(k => kurir.add(new Option(k,k)));
+    kl.append(kurir);
+    const alamat = box('Alamat pengiriman', wilayah(), field('Alamat lengkap (jalan, nomor, patokan)','alamat',data,'textarea'), kl);
+    const bayar = box('Metode pembayaran', ...BAYAR.map((m,i) => { const r = radio('bayar', i, m.nama, m.info || m.ket, false); if (m.toko) { r.hidden = true; r.dataset.toko = 1; } return r; }));
+    left.append(box('Data penerima', orang), terima, alamat, bayar);
+    const ongkir = el('strong'), err = el('p');
+    err.id = 'buyerErr'; err.setAttribute('role','alert');
+    sum.append(el('h2','Pesanan'));
+    cart.forEach(i => {
+      const row = el('div','','co-item'), isi = el('div'), src = (productImages[i.key.split('|')[0]]||[])[0];
+      if (src) { const f = el('img'); f.src = src; f.alt = i.name; f.onerror = () => f.remove(); row.append(f); }
+      isi.append(el('b', `${i.name} × ${i.qty}`), el('small', i.info), el('strong', fmtRp(i.price*i.qty)));
+      row.append(isi); sum.append(row);
+    });
+    const baris = (a, b, cls = '') => { const r = el('div','','kr-baris ' + cls); r.append(el('span',a), b); return r; };
+    ongkir.textContent = 'Dikonfirmasi admin';
+    const label = el('span','Total belum termasuk ongkir'), tr = el('div','','kr-baris kr-total');
+    tr.append(label, el('strong', total));
+    const pilih = n => sec.querySelector(`input[name=${n}]:checked`);
+    terima.onchange = () => {
+      const toko = pilih('terima').value === 'toko';
+      alamat.hidden = toko;
+      ongkir.textContent = toko ? 'Gratis' : 'Dikonfirmasi admin';
+      label.textContent = toko ? 'Total' : 'Total belum termasuk ongkir';
+      const r = bayar.querySelector('[data-toko]'); r.hidden = !toko;
+      if (!toko) r.querySelector('input').checked = false;
+    };
+    const kirim = btn('Buat pesanan', () => {
+      const toko = pilih('terima').value === 'toko', m = pilih('bayar') && BAYAR[pilih('bayar').value];
+      const wil = [...alamat.querySelectorAll('[data-wil]')].map(x => x.value.trim());
+      if (!(data.nama||'').trim()) return err.textContent = 'Isi nama penerima.';
+      if ((data.wa||'').replace(/\D/g,'').length < 9) return err.textContent = 'Isi nomor WhatsApp yang benar.';
+      if (!toko && (wil.some(v => !v) || !(data.alamat||'').trim())) return err.textContent = 'Lengkapi alamat pengiriman.';
+      if (!m) return err.textContent = 'Pilih metode pembayaran.';
+      err.textContent = '';
+      const lines = cart.map(i => `• ${i.name} (${i.info}) x${i.qty} = ${fmtRp(i.price*i.qty)}`).join('\n');
+      const tujuan = toko ? 'Ambil di toko' : `Kirim via ${kurir.value}\nAlamat: ${data.alamat}, ${[...wil].reverse().join(', ')}`;
+      const msg = `Halo Ibadilah Coffee!\nNama: ${data.nama}\nWA: ${data.wa}${data.email ? '\nEmail: ' + data.email : ''}\n\nPesanan saya:\n${lines}\n\nSubtotal: ${total}\n${tujuan}\nPembayaran: ${m.nama}\n\nMohon konfirmasi stok${toko ? '' : ', ongkir'} dan total pembayaran. Terima kasih!`;
+      window.open('https://wa.me/6285179576019?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+    }, 'btn-send');
+    sum.append(baris('Subtotal', el('strong', total)), baris('Ongkir', ongkir), tr, err, kirim, el('p','Pesanan dikirim lewat WhatsApp. Bayar setelah admin mengonfirmasi total.','kr-ket'));
+    grid.append(left, sum);
+    sec.append(el('h1','Checkout'), el('p','Isi data penerima, pilih pengiriman, lalu pilih pembayaran.'));
+    if (!user) {
+      const ajak = el('div','','kr-box co-akun'), teks = el('div'), tombol = el('div');
+      teks.append(el('h2','Sudah punya akun?'), el('p','Anda bisa lanjut sebagai tamu, atau masuk supaya data terisi otomatis.'));
+      tombol.append(btn('Masuk', () => bukaAkun('masuk'), 'btn-ghost'), btn('Daftar', () => bukaAkun('daftar'), 'btn-primary'));
+      ajak.append(teks, tombol); sec.append(ajak);
+    }
+    sec.append(grid);
+  }
+  const cek = () => { if (location.hash === '#/checkout') render(); };
+  addEventListener('hashchange', cek);
+  if (location.hash === '#/checkout') { route(); render(); } else sec.classList.add('off');
+})();
+</script>
+<script>
+// ---------- Akun: Masuk & Daftar ----------
+let modeAkun = 'masuk', kembaliKeCheckout = false;
+function bukaAkun(mode){ modeAkun = mode; kembaliKeCheckout = true; location.hash = '#/akun'; }
+renderAccount = function(){ $('loginForm').replaceChildren(el('p','Memuat akun…')); };
+addEventListener('hashchange', () => { if (location.hash !== '#/akun' && location.hash !== '#/checkout') kembaliKeCheckout = false; });
+if (location.hash === '#/akun') renderAccount();
+</script>
+<script type="module">
+// ---------- Firebase: login email + kata sandi, profil di Firestore ----------
+const firebaseConfig = {
+  apiKey: "AIzaSyA2uWTT6pgr5ntqzARriy2r3CsmgJJMyZo",
+  authDomain: "ibadilahcoffee-5a673.firebaseapp.com",
+  projectId: "ibadilahcoffee-5a673",
+  storageBucket: "ibadilahcoffee-5a673.firebasestorage.app",
+  messagingSenderId: "533948950058",
+  appId: "1:533948950058:web:9af4d00e2f556f147d8553"
+};
+const CDN = 'https://www.gstatic.com/firebasejs/12.0.0/';
+
+(async () => {
+  let A, F, auth, db;
+  try {
+    const [app, a, f] = await Promise.all(['app','auth','firestore'].map(n => import(`${CDN}firebase-${n}.js`)));
+    A = a; F = f;
+    const fb = app.initializeApp(firebaseConfig);
+    auth = A.getAuth(fb); db = F.getFirestore(fb);
+    auth.languageCode = 'id';
+  } catch(e) {
+    console.error(e);
+    renderAccount = () => $('loginForm').replaceChildren(el('p','Layanan akun gagal dimuat. Periksa koneksi lalu muat ulang halaman. Anda tetap bisa memesan sebagai tamu.'));
+    if (location.hash === '#/akun') renderAccount();
+    return;
+  }
+
+  localStorage.removeItem('ib_accounts'); // akun lama tanpa kata sandi
+  let siap = false, sibuk = false;
+
+  const PESAN = {
+    'auth/invalid-credential': 'Email atau kata sandi salah.',
+    'auth/email-already-in-use': 'Email sudah terdaftar. Pilih Masuk.',
+    'auth/weak-password': 'Kata sandi minimal 6 karakter.',
+    'auth/invalid-email': 'Isi email yang benar.',
+    'auth/too-many-requests': 'Terlalu banyak percobaan. Coba lagi nanti.',
+    'auth/network-request-failed': 'Tidak ada koneksi internet.'
+  };
+  const pesan = e => PESAN[e.code] || 'Gagal. Coba lagi sebentar.';
+  const batas = p => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 8000))]);
+  const profil = uid => F.doc(db, 'users', uid);
+  const simpanProfil = (uid, name, phone) => batas(F.setDoc(profil(uid), {name, phone, updatedAt: F.serverTimestamp()}));
+
+  async function bacaUser(u){
+    let d = {};
+    try { d = (await batas(F.getDoc(profil(u.uid)))).data() || {}; } catch(e) { console.error(e); }
+    return {uid: u.uid, email: u.email, name: d.name || u.displayName || u.email.split('@')[0], phone: d.phone || ''};
+  }
+  function pakai(u){
+    const lama = user;
+    user = u; save('ib_user', u);
+    if (u) {
+      save('ib_buyer', u.name);
+      const form = load('ib_form', {});
+      save('ib_form', {...form, nama: u.name, wa: u.phone || form.wa || '', email: u.email});
+    } else if (lama) { save('ib_form', null); save('ib_buyer', ''); }
+    siap = true; refreshBadges();
+    if (location.hash === '#/akun') renderAccount();
+    if (location.hash === '#/checkout' && (u || lama)) dispatchEvent(new HashChangeEvent('hashchange'));
+  }
+  function lanjut(){
+    if (kembaliKeCheckout) { kembaliKeCheckout = false; location.hash = '#/checkout'; }
+  }
+
+  const input = (teks, type, auto) => { const i = el('input'); i.placeholder = teks; i.type = type; i.autocomplete = auto; i.setAttribute('aria-label', teks); return i; };
+  // Tombol dikunci selama proses supaya tidak terkirim dua kali
+  const aksi = (teks, fn, cls) => { const b = btn(teks, async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; } }, cls); return b; };
+
+  renderAccount = function(){
+    const f = $('loginForm'); f.replaceChildren();
+    if (!siap) return f.append(el('p','Memuat akun…'));
+    const err = el('p'); err.setAttribute('role','alert');
+
+    if (user) {
+      f.append(el('h2','Halo, ' + user.name), el('p', user.email), el('p', user.phone));
+      if (!user.phone) {
+        const wa = input('Nomor WhatsApp','tel','tel');
+        f.append(wa, aksi('Simpan nomor', async () => {
+          if (wa.value.replace(/\D/g,'').length < 9) return err.textContent = 'Isi nomor WhatsApp yang benar.';
+          try { await simpanProfil(user.uid, user.name, wa.value.trim()); pakai({...user, phone: wa.value.trim()}); }
+          catch(e) { console.error(e); err.textContent = 'Nomor belum tersimpan. Coba lagi nanti.'; }
+        }, 'btn-ghost'), err);
+      }
+      f.append(btn('Keluar', () => { modeAkun = 'masuk'; A.signOut(auth); }, 'btn-send'));
+      return;
+    }
+
+    const daftar = modeAkun === 'daftar', tab = el('div','','akun-tab');
+    [['masuk','Masuk'],['daftar','Daftar']].forEach(([m,t]) => tab.append(btn(t, () => { modeAkun = m; renderAccount(); }, m === modeAkun ? 'btn-primary' : 'btn-ghost')));
+    const nama = input('Nama','text','name'), email = input('Email','email','email'), wa = input('Nomor WhatsApp','tel','tel');
+    const sandi = input('Kata sandi (minimal 6 karakter)','password', daftar ? 'new-password' : 'current-password');
+
+    const kirim = aksi(daftar ? 'Daftar' : 'Masuk', async () => {
+      err.textContent = '';
+      const e = email.value.trim(), n = nama.value.trim(), p = wa.value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) return err.textContent = 'Isi email yang benar.';
+      if (daftar && (!n || p.replace(/\D/g,'').length < 9)) return err.textContent = 'Isi nama dan nomor WhatsApp yang benar.';
+      if (sandi.value.length < 6) return err.textContent = 'Kata sandi minimal 6 karakter.';
+      sibuk = true;
+      try {
+        if (daftar) {
+          const {user: u} = await A.createUserWithEmailAndPassword(auth, e, sandi.value);
+          let phone = p;
+          try { await A.updateProfile(u, {displayName: n}); await simpanProfil(u.uid, n, p); }
+          catch(x) { console.error(x); phone = ''; }
+          pakai({uid: u.uid, email: u.email, name: n, phone});
+        } else {
+          const {user: u} = await A.signInWithEmailAndPassword(auth, e, sandi.value);
+          pakai(await bacaUser(u));
+        }
+        lanjut();
+      } catch(x) { console.error(x); err.textContent = pesan(x); }
+      finally { sibuk = false; }
+    }, 'btn-send');
+    sandi.onkeydown = e => { if (e.key === 'Enter') kirim.click(); };
+
+    f.append(tab, el('h2', daftar ? 'Buat akun' : 'Masuk ke akun'), ...(daftar ? [nama, email, wa, sandi] : [email, sandi]), kirim);
+    if (!daftar) f.append(aksi('Lupa kata sandi?', async () => {
+      const e = email.value.trim();
+      if (!e) return err.textContent = 'Isi email dulu, lalu tekan Lupa kata sandi.';
+      try { await A.sendPasswordResetEmail(auth, e); err.textContent = 'Jika email terdaftar, tautan ganti kata sandi sudah dikirim. Cek juga folder spam.'; }
+      catch(x) { err.textContent = pesan(x); }
+    }, 'btn-ghost'));
+    f.append(err);
+  };
+
+  A.onAuthStateChanged(auth, async u => {
+    if (sibuk) return;
+    pakai(u ? await bacaUser(u) : null);
+  });
+  if (location.hash === '#/akun') renderAccount();
+})();
+</script>
+<style>
+/* Kotak masuk: warna gelap senada, tanpa putih */
+html body #akun .login{border:1px solid var(--line-soft)}
+html body #akun .login>div:first-child{background:var(--card);color:var(--ink);border-right:1px solid var(--line-soft)}
+html body #akun .login>div:first-child img{width:120px;display:block;margin-bottom:18px}
+html body .akun-tab button.btn-ghost, html body .co-akun button.btn-ghost{background:transparent;border:1px solid var(--copper);color:var(--copper)}
+html body .akun-tab button, html body .co-akun button, html body #loginForm .btn-send{display:flex;align-items:center;justify-content:center;gap:9px}
+.ikon-akun{width:18px;height:18px;flex:none;fill:none!important;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+</style>
+<script>
+// ---------- Logo dan ikon untuk Masuk & Daftar ----------
+(() => {
+  const ikon = {
+    Masuk: '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>',
+    Daftar: '<circle cx="9" cy="7" r="4"/><path d="M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M19 8v6M22 11h-6"/>'
+  };
+  const kiri = document.querySelector('#akun .login>div');
+  const logo = el('img'); logo.src = 'foto/logo.png'; logo.alt = 'Ibadilah Coffee'; logo.onerror = () => logo.remove();
+  kiri.prepend(logo);
+  const pasang = () => document.querySelectorAll('.akun-tab button, .co-akun button, #loginForm .btn-send').forEach(b => {
+    const d = ikon[b.textContent];
+    if (d && !b.querySelector('svg')) b.insertAdjacentHTML('afterbegin', `<svg class="ikon-akun" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`);
+  });
+  new MutationObserver(pasang).observe(document.body, {childList: true, subtree: true});
+  pasang();
 })();
 </script>
 </body>
