@@ -1847,9 +1847,31 @@ tirai-logo>i::after{content:"";position:absolute;inset:0;background:linear-gradi
     }; });
     muat(0); return wrap;
   }
+  // Pesanan terakhir disimpan sementara, supaya bisa dibuka lagi kalau WhatsApp gagal terbuka
+  const TERAKHIR = 'ib_pesanan_terakhir';
+  let terakhir = null;
+  try { terakhir = JSON.parse(sessionStorage.getItem(TERAKHIR)); } catch(e){}
+  function ingat(v){
+    terakhir = v;
+    try { v ? sessionStorage.setItem(TERAKHIR, JSON.stringify(v)) : sessionStorage.removeItem(TERAKHIR); } catch(e){}
+  }
+  function selesai(){
+    const kotak = el('div','','kr-box kr-kosong'), link = el('a','Buka WhatsApp lagi','btn-primary');
+    link.href = terakhir.url; link.target = '_blank'; link.rel = 'noopener';
+    kotak.append(
+      el('h1','Lanjutkan di WhatsApp'),
+      el('p','Pesanan belum masuk sebelum Anda menekan Kirim di WhatsApp. Troli sudah dikosongkan.'),
+      link,
+      btn('Belum terkirim? Kembalikan ke troli', () => {
+        cart = terakhir.items; save('ib_cart', cart); ingat(null); refreshBadges(); location.hash = '#/troli';
+      }, 'btn-ghost')
+    );
+    sec.append(kotak);
+  }
   function render(){
     sec.replaceChildren();
-    if (!cart.length) { location.hash = '#/troli'; return; }
+    if (!cart.length) { if (terakhir) selesai(); else location.hash = '#/troli'; return; }
+    ingat(null);
     const data = load('ib_form', {nama: load('ib_buyer', user ? user.name : ''), wa: user ? user.phone : ''});
     const total = fmtRp(cart.reduce((a,i) => a + i.price*i.qty, 0));
     const grid = el('div','','co-grid'), left = el('div'), sum = el('div','','kr-box co-sum');
@@ -1895,7 +1917,10 @@ tirai-logo>i::after{content:"";position:absolute;inset:0;background:linear-gradi
       const lines = cart.map(i => `• ${i.name} (${i.info}) x${i.qty} = ${fmtRp(i.price*i.qty)}`).join('\n');
       const tujuan = toko ? 'Ambil di toko' : `Kirim via ${kurir.value}\nAlamat: ${data.alamat}, ${[...wil].reverse().join(', ')}`;
       const msg = `Halo Ibadilah Coffee!\nNama: ${data.nama}\nWA: ${data.wa}${data.email ? '\nEmail: ' + data.email : ''}\n\nPesanan saya:\n${lines}\n\nSubtotal: ${total}\n${tujuan}\nPembayaran: ${m.nama}\n\nMohon konfirmasi stok${toko ? '' : ', ongkir'} dan total pembayaran. Terima kasih!`;
-      window.open('https://wa.me/6285179576019?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+      const url = 'https://wa.me/6285179576019?text=' + encodeURIComponent(msg);
+      window.open(url, '_blank', 'noopener');
+      ingat({url, items: cart});
+      cart = []; save('ib_cart', cart); refreshBadges(); render(); window.scrollTo({top:0, behavior:'instant'});
     }, 'btn-send');
     sum.append(baris('Subtotal', el('strong', total)), baris('Ongkir', ongkir), tr, err, kirim, el('p','Pesanan dikirim lewat WhatsApp. Bayar setelah admin mengonfirmasi total.','kr-ket'));
     grid.append(left, sum);
@@ -1908,7 +1933,7 @@ tirai-logo>i::after{content:"";position:absolute;inset:0;background:linear-gradi
     }
     sec.append(grid);
   }
-  const cek = () => { if (location.hash === '#/checkout') render(); };
+  const cek = () => { if (location.hash === '#/checkout') render(); else ingat(null); };
   addEventListener('hashchange', cek);
   if (location.hash === '#/checkout') { route(); render(); } else sec.classList.add('off');
 })();
@@ -2086,6 +2111,18 @@ html body .akun-tab button, html body .co-akun button, html body #loginForm .btn
 html body #kontak .kt-lain,html body #kontak .kt-topik>*,html body .pd-berat{background:var(--card);color:var(--ink);border:1px solid var(--line-soft)}
 html body #kontak .kt-lain *,html body #kontak .kt-topik>* *{color:var(--ink)}
 html body #kontak .kt-lain small{color:var(--muted)}
+</style>
+<style>
+  /* Tombol Simpan nomor & Lupa kata sandi: ikut warna toko, bukan putih bawaan browser */
+  html body #loginForm > button.btn-ghost{background:transparent;border:1px solid var(--copper);color:var(--copper)}
+</style>
+<style>
+  /* HP: cegah kotak putih dari isian otomatis dan gaya bawaan browser */
+  #akun, #checkout{color-scheme:dark}
+  html body #loginForm input, html body #loginForm button.btn-ghost{-webkit-appearance:none;appearance:none}
+  html body #loginForm input:-webkit-autofill, html body #loginForm input:-webkit-autofill:hover, html body #loginForm input:-webkit-autofill:focus{
+    -webkit-box-shadow:0 0 0 1000px var(--card) inset;-webkit-text-fill-color:var(--ink);caret-color:var(--ink);transition:background-color 9999s ease-out}
+  html body #loginForm button{-webkit-tap-highlight-color:transparent}
 </style>
 </body>
 
