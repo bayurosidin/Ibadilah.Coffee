@@ -488,6 +488,46 @@
 </style>
 </head>
 <body>
+<style>
+#splash{position:fixed;inset:0;z-index:99999;display:grid;place-content:center;background:#0f0904;transition:opacity .5s,visibility .5s;animation:spGagal 0s 6s forwards}
+#splash.selesai{opacity:0;visibility:hidden}
+#splash .putar{position:relative;width:200px;animation:spMasuk .7s cubic-bezier(.2,1.5,.4,1) both, spAyun 1.8s ease-in-out .7s infinite}
+#splash img{display:block;width:100%;height:auto}
+#splash .putar::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,248,220,.95) 50%,transparent 65%) 150% 0/250% 100% no-repeat;-webkit-mask:url("foto/logo.png") center/contain no-repeat;mask:url("foto/logo.png") center/contain no-repeat;animation:spKilau 1.5s ease-in-out .3s infinite}
+@keyframes spMasuk{from{opacity:0;transform:scale(.5) translateY(30px)}to{opacity:1;transform:none}}
+@keyframes spAyun{50%{transform:translateY(-10px) scale(1.05)}}
+@keyframes spKilau{to{background-position:-50% 0}}
+@keyframes spGagal{to{visibility:hidden}}
+/* animasi logo saat foto dimuat */
+img.muat, span.muat{background:url("foto/logo.png") center/45% auto no-repeat;animation:fotoMuat 1.2s ease-in-out infinite}
+span.muat{display:block!important;width:100%;min-height:90px;border:0!important}
+span.slot.muat{min-height:280px}
+.tiles span.muat{position:absolute;top:12px;left:0;right:0;pointer-events:none}
+@keyframes fotoMuat{0%,100%{opacity:.35;background-size:38% auto}50%{opacity:1;background-size:50% auto}}
+@media(prefers-reduced-motion:reduce){#splash .putar,#splash .putar::after,img.muat,span.muat{animation:none}}
+</style>
+<div id="splash" role="status" aria-label="Memuat"><div class="putar"><img src="foto/logo.png" alt=""></div></div>
+<script>
+(() => {
+  const layar = document.getElementById('splash'), mulai = Date.now();
+  const tutup = () => setTimeout(() => layar.classList.add('selesai'), Math.max(0, 1200 - (Date.now() - mulai)));
+  addEventListener('load', tutup);
+  setTimeout(tutup, 4000);
+  const pantau = img => {
+    if (img.closest('#splash') || img.complete) return;
+    img.classList.add('muat');
+    const beres = () => img.classList.remove('muat');
+    img.addEventListener('load', beres, {once: true});
+    img.addEventListener('error', beres, {once: true});
+  };
+  new MutationObserver(daftar => daftar.forEach(d => d.addedNodes.forEach(n => {
+    if (n.nodeType !== 1) return;
+    if (n.tagName === 'IMG') pantau(n);
+    n.querySelectorAll('img').forEach(pantau);
+  }))).observe(document.documentElement, {childList: true, subtree: true});
+})();
+</script>
+
 <header class="site-header">
   <a class="sh-brand" href="#/"><img src="foto/logo.png" alt="Ibadilah Coffee"></a>
   <nav class="sh-nav"><a href="#/" class=active>Beranda</a><a href="#/produk">Produk</a><a href="#/cara">Cara memesan</a><a href="#/cerita">Cerita kami</a><a href="#/kontak">Hubungi kami</a></nav>
@@ -982,7 +1022,7 @@ function card(id){
     if (KET_ROAST[lv]) info.append(el('span', KET_ROAST[lv]));
     b.querySelector('div b').after(info);
   }
-  b.querySelector('img').onerror = e => e.target.replaceWith(el('span', 'Slot foto: ' + src, 'slot'));
+  b.querySelector('img').onerror = e => e.target.replaceWith(el('span', '', 'slot'));
   return b;
 }
 const home = make('beranda2', '<h2 class="s-title">Kopi pilihan</h2><div class="cards"></div><div class="tiles"></div>');
@@ -1124,11 +1164,11 @@ renderGrid();
     const prev = btn('‹', () => show(now-1), 'pd-arrow left'), next = btn('›', () => show(now+1), 'pd-arrow right');
     main.onclick = () => { const z = el('img'); z.src = main.src; z.alt = name; zoom.replaceChildren(z); zoom.classList.add('open'); };
     zoom.onclick = () => zoom.classList.remove('open');
-    frame.append(el('span', 'Slot foto: ' + (photos(id)[0] || id), 'slot'));
+    frame.append(el('span', '', 'slot muat'));
     box.append(frame, thumbs, zoom);
     Promise.all([...photos(id), ...(productData[id].green ? [] : ['foto/grindsize.PNG'])].map(src => new Promise(ok => { const im = new Image(); im.onload = () => ok(src); im.onerror = () => ok(null); im.src = src; }))).then(r => {
       found = r.filter(Boolean);
-      if (!found.length) return;
+      if (!found.length) { frame.replaceChildren(); return; }
       frame.replaceChildren(main);
       if (found.length > 1) {
         frame.append(prev, next);
@@ -1288,7 +1328,8 @@ renderGrid();
   }));
   const files = ['arabica','robusta','blend','greenbean'];
   [...tiles.children].forEach((t,i) => {
-    const src = 'foto/menu-' + files[i] + '.jpg', tag = el('span', 'Slot foto: ' + src), im = new Image();
+    const src = 'foto/menu-' + files[i] + '.jpg', tag = el('span', '', 'muat'), im = new Image();
+    im.onerror = () => tag.remove();
     t.append(tag);
     im.onload = () => { tag.remove(); t.style.background = `linear-gradient(transparent 40%, rgba(20,13,6,.8)), url("${src}") center/cover`; };
     im.src = src;
@@ -1626,6 +1667,9 @@ html body #grid .card strong{font-size:19px}
 html body #grid .card .pilih, html body #grid .card .btn{padding-left:6px;padding-right:6px;font-size:13px}
 }
 </style>
+<style>/* teks pengganti foto disembunyikan */
+img{color:transparent}
+.slot:empty, .tiles span:empty{display:none!important}</style>
 </body>
 
 </html>
