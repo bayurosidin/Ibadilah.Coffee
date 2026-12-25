@@ -1670,6 +1670,49 @@ html body #grid .card .pilih, html body #grid .card .btn{padding-left:6px;paddin
 <style>/* teks pengganti foto disembunyikan */
 img{color:transparent}
 .slot:empty, .tiles span:empty{display:none!important}</style>
+<style>
+/* ---------- Animasi logo di foto produk ---------- */
+tirai-logo{position:absolute;z-index:2;display:grid;place-items:center;background:#1c130a;overflow:hidden;pointer-events:none;transition:opacity .45s}
+tirai-logo.pergi{opacity:0}
+tirai-logo>i{position:relative;width:62%;aspect-ratio:1;background:url("foto/logo.png") center/contain no-repeat;animation:spMasuk .7s cubic-bezier(.2,1.5,.4,1) both, spAyun 1.8s ease-in-out .7s infinite}
+tirai-logo>i::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,248,220,.95) 50%,transparent 65%) 150% 0/250% 100% no-repeat;-webkit-mask:url("foto/logo.png") center/contain no-repeat;mask:url("foto/logo.png") center/contain no-repeat;animation:spKilau 1.5s ease-in-out .3s infinite}
+@media(prefers-reduced-motion:reduce){tirai-logo>i,tirai-logo>i::after{animation:none}}
+</style>
+<script>
+(() => {
+  if (!('IntersectionObserver' in window) || !('ResizeObserver' in window)) return;
+  const pasang = img => {
+    const induk = img.parentElement;
+    if (img.dataset.tirai || !induk || !induk.matches('.card, .pd-frame')) return;
+    img.dataset.tirai = 1;
+    if (getComputedStyle(induk).position === 'static') induk.style.position = 'relative';
+    const t = document.createElement('tirai-logo');
+    t.append(document.createElement('i'));
+    induk.append(t);
+    const pas = () => Object.assign(t.style, {left: img.offsetLeft + 'px', top: img.offsetTop + 'px', width: img.offsetWidth + 'px', height: img.offsetHeight + 'px'});
+    const ukur = new ResizeObserver(pas);
+    ukur.observe(img); ukur.observe(induk);
+    const buang = () => { ukur.disconnect(); t.classList.add('pergi'); setTimeout(() => t.remove(), 500); };
+    img.addEventListener('error', buang, {once: true});
+    const lihat = new IntersectionObserver(d => {
+      if (!d.some(x => x.isIntersecting)) return;
+      lihat.disconnect();
+      const mulai = () => {
+        const layar = document.getElementById('splash');
+        if (layar && !layar.classList.contains('selesai')) return setTimeout(mulai, 100);
+        const sejak = Date.now();
+        const tunggu = () => (img.complete || Date.now() - sejak > 6000) && Date.now() - sejak >= 900 ? buang() : setTimeout(tunggu, 100);
+        tunggu();
+      };
+      mulai();
+    });
+    lihat.observe(t.parentElement);
+  };
+  const cari = () => document.querySelectorAll('.card > img, .pd-frame > img').forEach(pasang);
+  cari();
+  new MutationObserver(cari).observe(document.body, {childList: true, subtree: true});
+})();
+</script>
 </body>
 
 </html>
